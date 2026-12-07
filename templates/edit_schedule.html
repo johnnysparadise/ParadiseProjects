@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% from '_macros.html' import csrf with context %}
+{% block title %}
+  Edit schedule
+{% endblock %}
+{% block content %}
+  <a class="back-link"
+     href="{{ url_for('schedule_detail', schedule_id=schedule.id) }}">← Schedule version {{ schedule.version }}</a>
+  <div class="page-heading">
+    <div>
+      <p class="eyebrow">{{ group.name }} / SUPERVISOR</p>
+      <h1>Make the final adjustments.</h1>
+      <p class="muted">Saving creates a new private draft. Review it and publish separately.</p>
+    </div>
+  </div>
+  <div class="notice info">Only employees available for a time appear in its menu. Saving also checks weekly hours, daily limits, double bookings, and minimum shift lengths. Keep each employee’s daytime shift continuous; the evening block is a full 5 hours.</div>
+  {% if error %}
+    <div class="notice error" role="alert">{{ error }}</div>
+  {% endif %}
+  <form method="post" data-validate>
+    {{ csrf() }}
+    {% for day in DAYS %}
+      {% set d = loop.index0 %}
+      <section class="card">
+        <h2>{{ day }}</h2>
+        <div class="table-scroll"
+             tabindex="0"
+             role="region"
+             aria-label="Edit {{ day }} assignments">
+          <table class="schedule-table edit-table">
+            <thead>
+              <tr>
+                <th scope="col">Time</th>
+                {% for p in POSITIONS %}
+                  <th scope="col">{{ p }}</th>
+                {% endfor %}
+              </tr>
+            </thead>
+            <tbody>
+              {% for slot in SLOTS %}
+                {% set s = loop.index0 %}
+                <tr>
+                  <th scope="row">{{ slot.label }}</th>
+                  {% for position in POSITIONS %}
+                    {% set p = loop.index0 %}
+                    <td>
+                      {% if (d,s,p) in summary.needed %}
+                        {% set key = 'cell_' ~ d ~ '_' ~ s ~ '_' ~ p %}
+                        {% set chosen = request.form.get(key, summary.lookup.get((d,s,p), '')|string) if request.method == 'POST' else summary.lookup.get((d,s,p), '')|string %}
+                        <select name="{{ key }}"
+                                aria-label="{{ day }}, {{ slot.label }}, {{ position }}">
+                          <option value="">Unfilled</option>
+                          {% for e in employees if e.submitted_at and (d,s) in e.availability and e.requested_hours > 0 %}
+                            <option value="{{ e.id }}"
+                                    {% if chosen == e.id|string %} selected {% endif %}>{{ e.name }}</option>
+                          {% endfor %}
+                        </select>
+                      {% else %}
+                        <span class="muted">Not needed</span>
+                      {% endif %}
+                    </td>
+                  {% endfor %}
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    {% endfor %}
+    <div class="save-bar card">
+      <p class="small muted">All changes are validated when saved.</p>
+      <div class="actions">
+        <a class="button secondary"
+           href="{{ url_for('schedule_detail', schedule_id=schedule.id) }}">Cancel</a>
+        <button class="button" type="submit">Save as a new draft</button>
+      </div>
+    </div>
+  </form>
+{% endblock %}

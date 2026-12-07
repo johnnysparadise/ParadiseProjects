@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% from '_macros.html' import csrf with context %}
+{% block title %}
+    Log in
+{% endblock %}
+{% block content %}
+    <div class="auth-layout">
+        <div class="auth-intro">
+            <p class="eyebrow">WELCOME BACK</p>
+            <h1>
+                Get your team’s
+                <br>
+                time in sync.
+            </h1>
+            <p>Log in to manage your semester, update your availability, or check your published schedule.</p>
+            <div class="intro-note">
+                <strong>Supervisor or employee?</strong>
+                <p>Both account types use this login. Your account opens the right workspace automatically.</p>
+            </div>
+        </div>
+        <section class="card auth-card">
+            <h2>Log in</h2>
+            <p class="muted">Your next semester starts here.</p>
+            {% if error %}
+                <div class="notice error" role="alert">{{ error }}</div>
+            {% endif %}
+            <form method="post" data-validate>
+                {{ csrf() }}<label for="username">Username</label>
+                <input id="username"
+                       name="username"
+                       autocomplete="username"
+                       required
+                       maxlength="40"
+                       value="{{ request.form.get('username', '') }}">
+                <label for="password">Password</label>
+                <input id="password"
+                       name="password"
+                       type="password"
+                       autocomplete="current-password"
+                       required
+                       maxlength="128">
+                <p class="form-error" role="alert" data-form-error></p>
+                <button class="button full" type="submit">
+                    Log in <span aria-hidden="true">→</span>
+                </button>
+            </form>
+            <p class="small">
+                New supervisor? <a href="{{ url_for('supervisor_register') }}">Create supervisor account</a>
+            </p>
+            <p class="small">
+                New employee? <a href="{{ url_for('register') }}">Create your account</a>
+            </p>
+            <details class="help-details">
+                <summary>Need help signing in?</summary>
+                <p>Create your account through the website. Once signed in, use Account settings to update your profile or password. If you have forgotten your password, ask the server owner to use the reset command in the README.</p>
+            </details>
+        </section>
+    </div>
+{% endblock %}

@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% from '_macros.html' import csrf, group_heading with context %}
+{% block title %}
+  Coverage settings
+{% endblock %}
+{% block content %}
+  {{ group_heading(group) }}
+  {% include "_group_nav.html" %}
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">STAFF THE DESK</p>
+      <h2>Where do you need coverage?</h2>
+      <p class="muted">Check each workstation that needs one employee in that time period. Unchecked workstations are not scheduled.</p>
+    </div>
+  </div>
+  {% if error %}
+    <div class="notice error" role="alert">{{ error }}</div>
+  {% endif %}
+  <form method="post" data-validate data-coverage-form>
+    {{ csrf() }}<input type="hidden" name="revision" value="{{ group.revision }}">
+    <fieldset {% if group.archived %} disabled {% endif %}>
+      <div class="card coverage-toolbar">
+        <strong>Required weekly coverage: <span id="coverage-hours">0</span> person-hours</strong>
+        <div class="actions">
+          <button class="button secondary compact"
+                  type="button"
+                  data-coverage-all="true">Select all</button>
+          <button class="button secondary compact"
+                  type="button"
+                  data-coverage-all="false">Clear all</button>
+        </div>
+      </div>
+      {% for day in DAYS %}
+        {% set d = loop.index0 %}
+        <details class="card day-coverage" {% if loop.first %} open {% endif %}>
+          <summary>
+            {{ day }} <span class="small muted">Workstations & times</span>
+          </summary>
+          <div class="actions coverage-day-actions">
+            <button type="button"
+                    class="button secondary compact"
+                    data-coverage-day="{{ d }}"
+                    data-select="true">Select {{ day }}</button>
+            <button type="button"
+                    class="button secondary compact"
+                    data-coverage-day="{{ d }}"
+                    data-select="false">Clear {{ day }}</button>
+          </div>
+          <div class="table-scroll"
+               tabindex="0"
+               role="region"
+               aria-label="{{ day }} workstation coverage">
+            <table class="coverage-table">
+              <thead>
+                <tr>
+                  <th scope="col">Time</th>
+                  {% for position in POSITIONS %}
+                    <th scope="col">{{ position }}</th>
+                  {% endfor %}
+                </tr>
+              </thead>
+              <tbody>
+                {% for slot in SLOTS %}
+                  {% set s = loop.index0 %}
+                  <tr>
+                    <th scope="row">{{ slot.label }}</th>
+                    {% for position in POSITIONS %}
+                      {% set p = loop.index0 %}
+                      <td>
+                        <label class="coverage-choice">
+                          <input type="checkbox"
+                                 name="needed"
+                                 value="{{ d }}:{{ s }}:{{ p }}"
+                                 data-day="{{ d }}"
+                                 data-hours="{{ slot.units / 2 }}"
+                                 aria-label="{{ day }}, {{ slot.label }}, {{ position }} needs coverage"
+                                 {% if (d,s,p) in needed %} checked {% endif %}>
+                          <span class="sr-only">Needed</span>
+                        </label>
+                      </td>
+                    {% endfor %}
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      {% endfor %}
+      <div class="save-bar card">
+        <p class="small muted">Changes affect future drafts. Previous schedule versions are retained.</p>
+        <button class="button" type="submit">Save coverage settings</button>
+      </div>
+    </fieldset>
+  </form>
+{% endblock %}

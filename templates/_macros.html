@@ -1,0 +1,29 @@
+{% macro csrf() %}
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+{% endmacro %}
+{% macro error(message) %}
+  {% if message %}
+    <div class="notice error" role="alert">{{ message }}</div>
+  {% endif %}
+{% endmacro %}
+{% macro status(group) %}
+  {% if group.archived %}
+    <span class="badge neutral">Archived</span>
+  {% elif is_open(group) %}
+    <span class="badge green">Availability open</span>
+  {% else %}
+    <span class="badge orange">Availability closed</span>
+  {% endif %}
+{% endmacro %}
+{% macro group_heading(group, eyebrow='SEMESTER WORKSPACE') %}
+  <div class="page-heading">
+    <div>
+      <p class="eyebrow">{{ eyebrow }}</p>
+      <h1>{{ group.name }}</h1>
+      <p class="muted">{{ group.semester }} <span aria-hidden="true">·</span> {{ group.start_date }} – {{ group.end_date }}</p>
+    </div>
+    <div class="heading-side">
+      {{ status(group) }}<span class="muted small">Times in {{ group.timezone }}</span>
+    </div>
+  </div>
+{% endmacro %}

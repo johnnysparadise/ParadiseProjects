@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}
+    Welcome
+{% endblock %}
+{% block content %}
+    <section class="hero">
+        <div class="hero-copy">
+            <p class="eyebrow">JOHNNY ON THE SPOT / OIT</p>
+            <h1>
+                The right people.
+                <br>
+                The right time.
+                <br>
+                <span>Every semester.</span>
+            </h1>
+            <p>Bring employee availability and service desk coverage together. Build a schedule that fits your team, then give everyone one place to find it.</p>
+            <div class="actions">
+                <a class="button"
+                   href="{{ url_for('supervisor_register') }}">Create supervisor account <span aria-hidden="true">↗</span>
+                </a>
+                <a class="button secondary" href="{{ url_for('register') }}">Join as an employee</a>
+            </div>
+            <p class="small">Already registered? <a href="{{ url_for('login') }}">Log in to your workspace</a>.</p>
+            <p class="small muted">Employees need a semester join code from their supervisor.</p>
+        </div>
+        <div class="hero-panel">
+            <div class="panel-top">
+                <span class="badge">YOUR SEMESTER, ORGANIZED</span>
+                <span aria-hidden="true">↗</span>
+            </div>
+            <h2>
+                Less back and forth.
+                <br>
+                More on the same page.
+            </h2>
+            <div class="workflow-step">
+                <span>01</span>
+                <div>
+                    <h3>Share your availability</h3>
+                    <p>Set your weekly hours. Adjust before the deadline.</p>
+                </div>
+            </div>
+            <div class="workflow-step">
+                <span>02</span>
+                <div>
+                    <h3>Find the best fit</h3>
+                    <p>Generate a draft around actual availability and coverage.</p>
+                </div>
+            </div>
+            <div class="workflow-step">
+                <span>03</span>
+                <div>
+                    <h3>Publish with confidence</h3>
+                    <p>Review hours, resolve gaps, and share the final schedule.</p>
+                </div>
+            </div>
+            <div class="panel-bottom">
+                <span>MON – FRI</span>
+                <span>P1 – P5 + PRINT DESK</span>
+            </div>
+        </div>
+    </section>
+    <div class="feature-strip">
+        <div>
+            <strong>One shared workspace</strong>
+            <span>Supervisor and employee accounts</span>
+        </div>
+        <div>
+            <strong>Saved for next time</strong>
+            <span>Availability and schedule history</span>
+        </div>
+        <div>
+            <strong>Ready to share</strong>
+            <span>CSV downloads for your team</span>
+        </div>
+    </div>
+{% endblock %}

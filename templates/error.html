@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}
+  {{ code }}
+{% endblock %}
+{% block content %}
+  <section class="card empty-state error-page">
+    <p class="eyebrow">{{ code }}</p>
+    <h1>Let’s get you back on track.</h1>
+    <p>{{ message }}</p>
+    <a class="button"
+       href="{{ url_for('dashboard') if user else url_for('index') }}">{{ 'Back to dashboard' if user else 'Back to home' }} →</a>
+  </section>
+{% endblock %}

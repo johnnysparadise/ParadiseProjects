@@ -1,0 +1,257 @@
+{% extends "base.html" %}
+{% from '_macros.html' import csrf, group_heading with context %}
+{% block title %}
+  {{ group.name }}
+{% endblock %}
+{% block content %}
+  <a class="back-link" href="{{ url_for('dashboard') }}">← All semesters</a>{{ group_heading(group) }}
+  {% include "_group_nav.html" %}
+  {% if group.announcement %}
+    <div class="notice info">
+      <strong>Supervisor message</strong>
+      <p>{{ group.announcement }}</p>
+    </div>
+  {% endif %}
+  {% if group.archived %}
+    <div class="notice info">This semester is archived. Availability and schedule history are available to view.</div>
+  {% endif %}
+  <section class="deadline-banner">
+    <div>
+      <p class="eyebrow">AVAILABILITY DEADLINE</p>
+      <strong>{{ group.deadline|localtime(group.timezone) }}</strong>
+      <p>{{ 'Employees can submit and revise availability until this time.' if is_open(group) else 'Editing is closed. Saved submissions are available for scheduling.' }}</p>
+    </div>
+    {% if user.role == "supervisor" %}
+      <div class="join-code">
+        <span class="small">Employee join code</span>
+        <strong id="join-code">{{ group.join_code }}</strong>
+        <button class="button secondary compact"
+                type="button"
+                data-copy="{{ group.join_code }}">Copy code</button>
+        <span class="copy-message small" role="status"></span>
+      </div>
+    {% else %}
+      <a class="button"
+         href="{{ url_for('availability', group_id=group.id) }}">{{ 'Edit my availability' if is_open(group) else 'View my availability' }} <span aria-hidden="true">↗</span>
+      </a>
+    {% endif %}
+  </section>
+  {% if user.role == "supervisor" %}
+    <div class="stats-grid">
+      <div class="stat card">
+        <span>Employees</span>
+        <strong>{{ active|length }}</strong>
+        <small>Active in this semester</small>
+      </div>
+      <div class="stat card">
+        <span>Availability received</span>
+        <strong>{{ submitted_count }}<small> / {{ active|length }}</small>
+        </strong>
+        <small>Saved submissions</small>
+      </div>
+      <div class="stat card">
+        <span>Hours requested</span>
+        <strong>{{ requested_hours|hours }}</strong>
+        <small>From submitted employees</small>
+      </div>
+      <div class="stat card">
+        <span>Coverage needed</span>
+        <strong>{{ required_hours|hours }}</strong>
+        <small>Person-hours per week</small>
+      </div>
+    </div>
+    <section class="card generate-card">
+      <div>
+        <p class="eyebrow">BUILD YOUR WEEK</p>
+        <h2>Find a schedule that fits.</h2>
+        <p>Generate a draft using submitted availability and requested hours. Review unfilled positions, edit assignments, and publish when submissions are closed.</p>
+        {% if submitted_count < active|length %}
+          <p class="small warning-text">{{ active|length - submitted_count }} employee(s) have not submitted availability and will be left out of generation.</p>
+        {% endif %}
+      </div>
+      <div class="side-actions">
+        <form method="post"
+              action="{{ url_for('generate_schedule', group_id=group.id) }}"
+              data-busy="Finding the best fit…">{{ csrf() }}<button class="button"
+                                                                    type="submit"
+                                                                    {% if group.archived %} disabled {% endif %}>Generate schedule <span aria-hidden="true">↗</span>
+          </button>
+          <p class="small muted" data-busy-message role="status">Generation can take about 20 seconds.</p>
+        </form>
+        <a href="{{ url_for('group_coverage', group_id=group.id) }}">Review coverage settings →</a>
+      </div>
+    </section>
+    <section class="card">
+      <div class="section-heading">
+        <div>
+          <h2>
+            Employee availability <span class="count">{{ active|length }}</span>
+          </h2>
+          <p class="muted small">Review submissions and requested weekly hours before scheduling.</p>
+        </div>
+        <a class="button secondary compact"
+           href="{{ url_for('availability_csv', group_id=group.id) }}">Download availability CSV ↓</a>
+      </div>
+      <div class="table-scroll"
+           tabindex="0"
+           role="region"
+           aria-label="Employee availability list">
+        <table class="roster-table">
+          <thead>
+            <tr>
+              <th scope="col">Employee</th>
+              <th scope="col">Status</th>
+              <th scope="col">Requested</th>
+              <th scope="col">Available</th>
+              <th scope="col">Last submission</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for e in people %}
+              <tr class="{{ 'inactive-row' if not e.active else '' }}">
+                <th scope="row">
+                  {{ e.name }}<small class="muted block">{{ e.username }}{{ ' · Removed' if not e.active else '' }}</small>
+                </th>
+                <td>
+                  <span class="badge {{ 'green' if e.submitted_at else 'neutral' }}">{{ 'Submitted' if e.submitted_at else 'Waiting' }}</span>
+                </td>
+                <td>{{ e.requested_hours|hours }} h</td>
+                <td>{{ e.available_hours|hours }} h</td>
+                <td class="small">{{ e.submitted_at|localtime(group.timezone) }}</td>
+                <td>
+                  <div class="table-actions">
+                    <a href="{{ url_for('employee_availability', group_id=group.id, user_id=e.id) }}">View</a>
+                    {% if not group.archived %}
+                      <form method="post"
+                            action="{{ url_for('member_state', group_id=group.id, user_id=e.id) }}"
+                            {% if e.active %} data-confirm="Remove this employee from future scheduling? Their saved records will be retained." {% endif %}>{{ csrf() }}<input type="hidden"
+                                                                                                                                                                               name="action"
+                                                                                                                                                                               value="{{ 'remove' if e.active else 'restore' }}">
+                        <button class="text-button"
+                                type="submit">{{ 'Remove' if e.active else 'Restore' }}</button>
+                      </form>
+                    {% endif %}
+                  </div>
+                </td>
+              </tr>
+            {% else %}
+              <tr>
+                <td colspan="6"
+                    class="empty-table">Share the join code above to invite employees. Their submissions will appear here.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  {% else %}
+    <div class="stats-grid">
+      <div class="stat card">
+        <span>My requested hours</span>
+        <strong>{{ member.requested_hours|hours }}</strong>
+        <small>Hours per week</small>
+      </div>
+      <div class="stat card">
+        <span>My available hours</span>
+        <strong>{{ member.available_hours|hours }}</strong>
+        <small>Hours per week</small>
+      </div>
+      <div class="stat card">
+        <span>My submission</span>
+        <strong class="stat-word">{{ 'Saved' if member.submitted_at else 'Needed' }}</strong>
+        <small>{{ member.submitted_at|localtime(group.timezone) }}</small>
+      </div>
+      <div class="stat card">
+        <span>Daily hour limit</span>
+        <strong>{{ group.max_daily_hours|hours }}</strong>
+        <small>Maximum 20 hours per week</small>
+      </div>
+    </div>
+    {% if not member.submitted_at %}
+      <div class="notice {{ 'info' if is_open(group) else 'error' }}">Your availability has not been submitted. {{ 'Open My availability to select your times and save them.' if is_open(group) else 'Ask your supervisor to reopen submissions so you can add your availability.' }}</div>
+    {% endif %}
+  {% endif %}
+  <section class="card">
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">SAVED VERSIONS</p>
+        <h2>Schedule history</h2>
+      </div>
+      <span class="small muted">{{ 'Drafts stay private until published.' if user.role == 'supervisor' else 'Your published team schedules.' }}</span>
+    </div>
+    <div class="history-list">
+      {% for s in history %}
+        <a class="history-item"
+           href="{{ url_for('schedule_detail', schedule_id=s.id) }}">
+          <span class="version-number">{{ '%02d'|format(s.version) }}</span>
+          <div>
+            <strong>Weekly schedule · Version {{ s.version }}</strong>
+            <small class="muted block">{{ s.created_at|localtime(group.timezone) }}</small>
+          </div>
+          <span class="badge {{ 'green' if s.state == 'published' else 'neutral' }}">{{ 'Published' if s.state == 'published' else 'Previous published' if s.state == 'superseded' else 'Draft' }}</span>
+          {% if s.source_revision != group.revision %}
+            <span class="small warning-text">Inputs have changed</span>
+          {% endif %}
+          <span class="history-arrow" aria-hidden="true">↗</span>
+        </a>
+      {% else %}
+        <div class="empty-state compact-empty">
+          <h3>No schedules {{ 'saved' if user.role == 'supervisor' else 'published' }} yet</h3>
+          <p>{{ 'Collect availability, check coverage, and generate your first draft.' if user.role == 'supervisor' else 'Your supervisor will publish a schedule after reviewing everyone’s availability.' }}</p>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% if user.role == "supervisor" %}
+    <section class="card">
+      <div class="section-heading">
+        <div>
+          <h2>Semester controls</h2>
+          <p class="small muted">Close submissions, reopen before the deadline, or keep a completed semester in your archive.</p>
+        </div>
+        <div class="actions">
+          {% if not group.archived %}
+            <form method="post"
+                  action="{{ url_for('group_state', group_id=group.id) }}">
+              {{ csrf() }}<input type="hidden"
+                                 name="action"
+                                 value="{{ 'close' if is_open(group) else 'reopen' }}">
+              <button class="button secondary"
+                      type="submit">{{ 'Close availability' if is_open(group) else 'Reopen availability' }}</button>
+            </form>
+            <form method="post"
+                  action="{{ url_for('group_state', group_id=group.id) }}"
+                  data-confirm="Archive this semester and close editing? All records will be kept.">
+              {{ csrf() }}<input type="hidden" name="action" value="archive">
+              <button class="button secondary" type="submit">Archive semester</button>
+            </form>
+          {% else %}
+            <form method="post"
+                  action="{{ url_for('group_state', group_id=group.id) }}">
+              {{ csrf() }}<input type="hidden" name="action" value="restore">
+              <button class="button secondary" type="submit">Restore semester</button>
+            </form>
+          {% endif %}
+        </div>
+      </div>
+      <details class="danger-details">
+        <summary>Permanently delete this semester</summary>
+        <p>Deletes the group, memberships in this group, availability, coverage, and all its schedule versions. Employee accounts remain. Archive the group to keep its records.</p>
+        <form method="post"
+              action="{{ url_for('delete_group', group_id=group.id) }}"
+              data-confirm="Permanently delete this semester and ALL its schedule records? This cannot be undone.">
+          {{ csrf() }}<label for="confirmation">Type <strong>{{ group.name }}</strong> to confirm</label>
+          <div class="inline-form">
+            <input id="confirmation"
+                   name="confirmation"
+                   required
+                   maxlength="100"
+                   autocomplete="off">
+            <button class="button danger" type="submit">Delete permanently</button>
+          </div>
+        </form>
+      </details>
+    </section>
+  {% endif %}
+{% endblock %}

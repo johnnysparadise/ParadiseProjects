@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% from '_macros.html' import csrf, status with context %}
+{% block title %}
+  Dashboard
+{% endblock %}
+{% block content %}
+  <div class="page-heading">
+    <div>
+      <p class="eyebrow">{{ 'SUPERVISOR' if user.role == 'supervisor' else 'EMPLOYEE' }} WORKSPACE</p>
+      <h1>Your semesters, in one spot.</h1>
+      <p class="muted">Welcome back, {{ user.name }}. {{ 'Keep availability, coverage, and schedules together.' if user.role == 'supervisor' else 'Share your availability and see where you fit.' }}</p>
+    </div>
+    {% if user.role == "supervisor" %}
+      <a class="button" href="{{ url_for('new_group') }}">
+        <span aria-hidden="true">+</span> Create semester</a>
+    {% endif %}
+  </div>
+  {% if user.role == "employee" %}
+    <section class="card join-card">
+      <div>
+        <h2>Joining a new semester?</h2>
+        <p class="muted">Use the code your supervisor gave you.</p>
+      </div>
+      <form class="inline-form"
+            method="post"
+            action="{{ url_for('join_group') }}"
+            data-validate>
+        {{ csrf() }}<label class="sr-only" for="join_code">Semester join code</label>
+        <input id="join_code"
+               name="join_code"
+               required
+               maxlength="10"
+               placeholder="Semester join code"
+               class="code-input">
+        <button class="button secondary" type="submit">Join semester</button>
+        <p class="form-error" data-form-error role="alert"></p>
+      </form>
+    </section>
+  {% endif %}
+  <div class="section-heading">
+    <h2>
+      Semester groups <span class="count">{{ groups|length }}</span>
+    </h2>
+    <span class="small muted">Records stay available until you delete them.</span>
+  </div>
+  <div class="semester-grid">
+    {% for group in groups %}
+      <article class="card semester-card">
+        <div class="card-top">
+          <span class="semester-icon" aria-hidden="true">▦</span>{{ status(group) }}
+        </div>
+        <p class="eyebrow">{{ group.semester }}</p>
+        <h2>
+          <a href="{{ url_for('group_detail', group_id=group.id) }}">{{ group.name }}</a>
+        </h2>
+        <p class="small muted">{{ group.start_date }} – {{ group.end_date }}</p>
+        <div class="card-divider"></div>
+        <div class="row-between small">
+          <span>Availability deadline</span>
+          <strong>{{ group.deadline|localtime(group.timezone) }}</strong>
+        </div>
+        {% if user.role == "supervisor" %}
+          <div class="row-between small">
+            <span>Employees submitted</span>
+            <strong>{{ group.submitted_count }} / {{ group.employees_count }}</strong>
+          </div>
+        {% endif %}
+        <div class="row-between small">
+          <span>Published schedule</span>
+          <strong>{{ 'Version ' ~ group.published.version if group.published else 'Not published yet' }}</strong>
+        </div>
+        <a class="card-link"
+           href="{{ url_for('group_detail', group_id=group.id) }}">Open semester <span aria-hidden="true">↗</span>
+        </a>
+      </article>
+    {% else %}
+      <section class="card empty-state">
+        <span class="empty-icon" aria-hidden="true">▦</span>
+        <h2>No semesters yet</h2>
+        <p>{{ 'Create your first semester to get a join code and collect employee availability.' if user.role == 'supervisor' else 'Enter your supervisor’s join code above to get started.' }}</p>
+        {% if user.role == "supervisor" %}
+          <a class="button" href="{{ url_for('new_group') }}">Create your first semester</a>
+        {% endif %}
+      </section>
+    {% endfor %}
+  </div>
+{% endblock %}

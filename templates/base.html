@@ -1,0 +1,69 @@
+{# PRESENTATION TIER: every page inherits this shared Flask/Jinja layout. #}
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#142849">
+        <title>
+            {% block title %}
+                Johnny On The Spot
+            {% endblock %}
+        · OIT Scheduling</title>
+        <link rel="icon"
+              href="{{ url_for('static', filename='favicon.svg') }}"
+              type="image/svg+xml">
+        <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+        <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+    </head>
+    <body>
+        <a class="skip-link" href="#main">Skip to content</a>
+        <header class="topbar">
+            <div class="nav-wrap">
+                <a class="brand"
+                   href="{{ url_for('dashboard') if user else url_for('index') }}">
+                    <span class="brand-mark" aria-hidden="true">J<span>.</span>
+                    </span>
+                    <span>Johnny On The Spot<small>OIT SERVICE DESK</small>
+                    </span>
+                </a>
+                <nav class="main-nav" aria-label="Main navigation">
+                    {% if user %}
+                        <a href="{{ url_for('dashboard') }}">Dashboard</a>
+                    {% endif %}
+                    <a href="{{ url_for('guide') }}">How it works</a>
+                    {% if user %}
+                        <a href="{{ url_for('account') }}"
+                           class="account-link"
+                           title="Account settings"
+                           aria-label="Account settings for {{ user.name }}">
+                            <span class="avatar">{{ user.name[0]|upper }}</span>
+                            <span>{{ user.name }}<small>{{ user.role|capitalize }} · Account settings</small>
+                            </span>
+                        </a>
+                        <form method="post" action="{{ url_for('logout') }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button class="button quiet compact" type="submit">Log out</button>
+                        </form>
+                    {% else %}
+                        <a class="button compact" href="{{ url_for('login') }}">Log in <span aria-hidden="true">↗</span>
+                        </a>
+                    {% endif %}
+                </nav>
+            </div>
+        </header>
+        <main id="main" class="page-wrap {% block page_class %} {% endblock %}">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% for category, message in messages %}
+                    <div class="notice {{ category }}" role="status">{{ message }}</div>
+                {% endfor %}
+            {% endwith %}
+            {% block content %}{% endblock %}
+        </main>
+        <footer class="footer">
+            <span>Johnny On The Spot</span>
+            <span>A better fit for your team’s time.</span>
+            <a href="{{ url_for('guide') }}">Scheduling rules</a>
+        </footer>
+    </body>
+</html>

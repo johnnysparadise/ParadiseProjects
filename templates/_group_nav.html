@@ -1,0 +1,13 @@
+<nav class="tabs" aria-label="Semester navigation">
+  <a class="{{ 'active' if request.endpoint == 'group_detail' else '' }}"
+     href="{{ url_for('group_detail', group_id=group.id) }}">Overview</a>
+  {% if user.role == "supervisor" %}
+    <a class="{{ 'active' if request.endpoint == 'group_coverage' else '' }}"
+       href="{{ url_for('group_coverage', group_id=group.id) }}">Coverage settings</a>
+    <a class="{{ 'active' if request.endpoint == 'group_settings' else '' }}"
+       href="{{ url_for('group_settings', group_id=group.id) }}">Deadline & settings</a>
+  {% else %}
+    <a class="{{ 'active' if request.endpoint == 'availability' else '' }}"
+       href="{{ url_for('availability', group_id=group.id) }}">My availability</a>
+  {% endif %}
+</nav>

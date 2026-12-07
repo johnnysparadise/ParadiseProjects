@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% from '_macros.html' import csrf with context %}
+{% block title %}
+  Schedule version {{ schedule.version }}
+{% endblock %}
+{% block content %}
+  <a class="back-link"
+     href="{{ url_for('group_detail', group_id=group.id) }}">← Semester overview</a>
+  <div class="page-heading">
+    <div>
+      <p class="eyebrow">{{ group.name }} / {{ group.semester }}</p>
+      <h1>
+        Weekly schedule <span class="title-light">/ {{ '%02d'|format(schedule.version) }}</span>
+      </h1>
+      <p class="muted">{{ group.start_date }} – {{ group.end_date }} · Times in {{ group.timezone }}</p>
+    </div>
+    <div class="heading-side">
+      <span class="badge {{ 'green' if schedule.state == 'published' else 'neutral' }}">{{ 'Published' if schedule.state == 'published' else 'Previous published version' if schedule.state == 'superseded' else 'Draft · supervisor only' }}</span>
+      <span class="small muted">Created {{ schedule.created_at|localtime(group.timezone) }}</span>
+    </div>
+  </div>
+  {% if stale %}
+    <div class="notice orange">
+      <strong>Availability or coverage has changed since this version.</strong>
+      <p>{{ 'Generate a fresh draft before editing or publishing.' if user.role == 'supervisor' else 'This version uses earlier inputs. Check with your supervisor about updates.' }}</p>
+    </div>
+  {% endif %}
+  {% if summary.unfilled_count %}
+    <div class="notice orange">
+      <strong>{{ summary.unfilled_hours|hours }} person-hours still need coverage.</strong> Unfilled positions are marked below. {{ 'Review availability, adjust needed workstations, or discuss additional availability with employees.' if user.role == 'supervisor' else 'Your supervisor can review these gaps.' }}
+    </div>
+  {% endif %}
+  <div class="stats-grid">
+    <div class="stat card">
+      <span>Coverage filled</span>
+      <strong>{{ summary.percent }}<small>%</small>
+      </strong>
+      <small>{{ summary.assigned_hours|hours }} of {{ summary.required_hours|hours }} person-hours</small>
+    </div>
+    <div class="stat card">
+      <span>Unfilled coverage</span>
+      <strong>{{ summary.unfilled_hours|hours }}</strong>
+      <small>Person-hours per week</small>
+    </div>
+    <div class="stat card">
+      <span>Employees scheduled</span>
+      <strong>{{ summary.people.values()|selectattr('assigned_hours','gt',0)|list|length }}</strong>
+      <small>Of {{ summary.people|length }} employees in this version</small>
+    </div>
+    <div class="stat card">
+      <span>{{ 'My weekly hours' if user.role == 'employee' else 'Daily hour limit' }}</span>
+      <strong>{{ (summary.people.get(user.id, {}).get('assigned_hours',0) if user.role == 'employee' else schedule.data.daily_limit)|hours }}</strong>
+      <small>{{ 'Your assignments are highlighted.' if user.role == 'employee' else 'Requested weekly hours respected.' }}</small>
+    </div>
+  </div>
+  <section class="card schedule-controls">
+    <div>
+      <strong>{{ schedule.data.method }}</strong>
+      <p class="small muted">{{ schedule.data.notes }}</p>
+      {% if schedule.data.gap is not none and not schedule.data.optimal %}
+        <p class="small muted">Solver stopped at its time limit; this feasible draft is not proven optimal.</p>
+      {% endif %}
+    </div>
+    <div class="actions">
+      <a class="button secondary compact"
+         href="{{ url_for('schedule_csv', schedule_id=schedule.id) }}">Team CSV ↓</a>
+      {% if user.role == "employee" %}
+        <a class="button secondary compact"
+           href="{{ url_for('schedule_csv', schedule_id=schedule.id, scope='mine') }}">My shifts CSV ↓</a>
+      {% endif %}
+      <button class="button secondary compact" type="button" data-print>Print</button>
+      {% if user.role == "supervisor" and not group.archived and not stale %}
+        <a class="button secondary compact"
+           href="{{ url_for('edit_schedule', schedule_id=schedule.id) }}">Edit as new draft</a>
+        {% if schedule.state != "published" %}
+          <form method="post"
+                action="{{ url_for('publish_schedule', schedule_id=schedule.id) }}"
+                data-confirm="Publish this weekly schedule for employees? {{ summary.unfilled_hours|hours }} person-hours are unfilled. Any previous published version will stay in history.">
+            {{ csrf() }}<button class="button compact" type="submit">Publish schedule ↗</button>
+          </form>
+        {% endif %}
+      {% endif %}
+    </div>
+  </section>
+  {% if user.role == "supervisor" and is_open(group) and schedule.state != "published" %}
+    <p class="small muted">You can review drafts now. Close availability from the semester overview, or wait for the deadline, before publishing.</p>
+  {% endif %}
+  <nav class="day-links" aria-label="Jump to day">
+    {% for day in DAYS %}
+      <a href="#day-{{ loop.index0 }}">{{ day }}</a>
+    {% endfor %}
+    <a href="#hours-summary">Hours summary</a>
+  </nav>
+  {% for day in DAYS %}
+    {% set d = loop.index0 %}
+    <section class="card schedule-day" id="day-{{ d }}">
+      <div class="section-heading">
+        <h2>{{ day }}</h2>
+        <span class="small muted">{{ group.timezone }}</span>
+      </div>
+      <div class="table-scroll"
+           tabindex="0"
+           role="region"
+           aria-label="{{ day }} schedule">
+        <table class="schedule-table">
+          <thead>
+            <tr>
+              <th scope="col">Time</th>
+              {% for position in POSITIONS %}
+                <th scope="col">{{ position }}</th>
+              {% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for slot in SLOTS %}
+              {% set s = loop.index0 %}
+              <tr class="{{ 'evening-row' if s == 10 else '' }}">
+                <th scope="row">{{ slot.label }}</th>
+                {% for position in POSITIONS %}
+                  {% set p = loop.index0 %}
+                  {% set uid = summary.lookup.get((d,s,p)) %}
+                  <td class="{{ 'mine' if uid == user.id else 'unfilled' if (d,s,p) in summary.needed and not uid else 'not-needed' if (d,s,p) not in summary.needed else '' }}">
+                    {% if uid %}
+                      {{ summary.people[uid].name }}
+                      {% if uid == user.id %}
+                        <span class="mine-label">YOU</span>
+                      {% endif %}
+                    {% elif (d,s,p) in summary.needed %}
+                      <span class="unfilled-label">Unfilled</span>
+                    {% else %}
+                      <span class="muted">—</span>
+                    {% endif %}
+                  </td>
+                {% endfor %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  {% endfor %}
+  <section class="card" id="hours-summary">
+    <div class="section-heading">
+      <h2>Weekly hours summary</h2>
+      <span class="small muted">Snapshot saved with version {{ schedule.version }}</span>
+    </div>
+    <div class="table-scroll"
+         tabindex="0"
+         role="region"
+         aria-label="Weekly employee hours">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Employee</th>
+            <th scope="col">Requested</th>
+            <th scope="col">Assigned</th>
+            <th scope="col">Remaining request</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for e in summary.people.values() %}
+            <tr class="{{ 'mine' if e.id == user.id else '' }}">
+              <th scope="row">{{ e.name }}</th>
+              <td>{{ e.requested_hours|hours }} h</td>
+              <td>{{ e.assigned_hours|hours }} h</td>
+              <td>{{ (e.requested_hours-e.assigned_hours)|hours }} h</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endblock %}

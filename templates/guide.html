@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}
+    How it works
+{% endblock %}
+{% block content %}
+    <div class="page-heading">
+        <div>
+            <p class="eyebrow">A SHARED PLAN FOR THE WEEK</p>
+            <h1>How Johnny On The Spot works.</h1>
+            <p class="muted">One place to collect availability, build schedules, and keep your team informed.</p>
+        </div>
+    </div>
+    <div class="two-column">
+        <section class="card">
+            <h2>For supervisors</h2>
+            <ol class="guide-list">
+                <li>Click Create supervisor account on the home or login page. Choose your name, username, and password. No join code is needed.</li>
+                <li>Create a semester group, choose dates and a time zone, and set an availability deadline.</li>
+                <li>Share the join code. Employees register or join with their existing account.</li>
+                <li>Set coverage for each day, time, and workstation. Each checked position needs one employee.</li>
+                <li>Review saved availability and hours. Generate a private draft.</li>
+                <li>Review unfilled coverage and hours. Edit assignments if needed; saving keeps a new version.</li>
+                <li>Close availability or wait for the deadline, then publish. Employees can now view and export the schedule.</li>
+                <li>Archive finished semesters to keep all records while closing editing.</li>
+                <li>Open Account settings from your name or avatar to change your name, username, or password. Confirm with your current password.</li>
+            </ol>
+        </section>
+        <section class="card">
+            <h2>For employees</h2>
+            <ol class="guide-list">
+                <li>Create an account with your semester’s join code, or log in and join from your dashboard.</li>
+                <li>Open My availability. Enter requested weekly hours and select times you can work.</li>
+                <li>Save your submission. Return to edit it before the deadline.</li>
+                <li>After publishing, open your semester’s schedule. Your assignments are highlighted.</li>
+                <li>Download My shifts CSV or the team CSV, or print the schedule.</li>
+            </ol>
+            <div class="notice info">Status updates and supervisor messages appear inside the app. Check your dashboard for deadlines and schedule publication.</div>
+        </section>
+    </div>
+    <section class="card">
+        <h2>Rules behind the schedule</h2>
+        <ul class="guide-list">
+            <li>Schedules repeat Monday–Friday during the semester’s date range. Times use the group’s displayed time zone.</li>
+            <li>An employee is assigned only during saved availability, and never to two workstations at once.</li>
+            <li>Assigned hours never exceed the employee’s request or 20 hours per week. A request of 0 means no shifts.</li>
+            <li>Daytime shifts are continuous, at least 2 hours, with a 7:30–9 AM opening exception. Each employee has at most one daytime shift per day.</li>
+            <li>The 5–10 PM evening block is a full 5-hour shift. A daytime shift and an evening shift may both be assigned if they fit the daily hour limit.</li>
+            <li>The generator prioritizes filled coverage, then balances the fraction of requested hours received. It shows whether optimization finished or stopped at its time limit.</li>
+            <li>Requested hours are a ceiling. Limited availability or staffing demand may leave hours unassigned and positions unfilled.</li>
+            <li>Drafts are private. A supervisor must close availability before publishing. Changes to availability, staffing, coverage, or hour limits require a fresh draft.</li>
+            <li>Previously published schedules stay in history. Each group is scheduled independently; supervisors must check any staff who work across multiple groups.</li>
+            <li>Holiday closures, breaks, specific-date exceptions, and labor-policy decisions require supervisor review of this repeating template.</li>
+        </ul>
+    </section>
+{% endblock %}

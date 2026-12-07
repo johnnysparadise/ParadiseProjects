@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% from '_macros.html' import csrf, group_heading with context %}
+{% block title %}
+  {{ 'Deadline & settings' if group else 'Create semester' }}
+{% endblock %}
+{% block content %}
+  {% if group %}
+    {{ group_heading(group) }}
+    {% include "_group_nav.html" %}
+  {% else %}
+    <a class="back-link" href="{{ url_for('dashboard') }}">← Dashboard</a>
+    <div class="page-heading">
+      <div>
+        <p class="eyebrow">SET UP YOUR TEAM</p>
+        <h1>A new semester starts here.</h1>
+        <p class="muted">Set a deadline, then invite your employees with a unique join code.</p>
+      </div>
+    </div>
+  {% endif %}
+  <div class="two-column">
+    <section class="card">
+      <h2>{{ 'Deadline & semester settings' if group else 'Semester details' }}</h2>
+      {% if error %}
+        <div class="notice error" role="alert">{{ error }}</div>
+      {% endif %}
+      <form method="post"
+            data-validate
+            data-semester-form>{{ csrf() }}<fieldset {% if group and group.archived %} disabled {% endif %}>
+        <label for="name">Group name</label>
+        <input id="name"
+               name="name"
+               required
+               maxlength="100"
+               placeholder="OIT Service Desk"
+               value="{{ values.get('name', '') }}">
+        <label for="semester">Semester</label>
+        <input id="semester"
+               name="semester"
+               required
+               maxlength="60"
+               placeholder="Spring 2027"
+               value="{{ values.get('semester', '') }}">
+        <div class="form-grid">
+          <div>
+            <label for="start_date">Semester start</label>
+            <input id="start_date"
+                   name="start_date"
+                   type="date"
+                   required
+                   value="{{ values.get('start_date', '') }}">
+          </div>
+          <div>
+            <label for="end_date">Semester end</label>
+            <input id="end_date"
+                   name="end_date"
+                   type="date"
+                   required
+                   value="{{ values.get('end_date', '') }}">
+          </div>
+        </div>
+        <label for="timezone">Time zone</label>
+        <select id="timezone" name="timezone">
+          {% for zone in TIMEZONES %}
+            <option value="{{ zone }}"
+                    {% if values.get('timezone','America/Chicago') == zone %} selected {% endif %}>{{ zone }}</option>
+          {% endfor %}
+        </select>
+        <label for="deadline">Availability deadline</label>
+        <input id="deadline"
+               name="deadline"
+               type="datetime-local"
+               required
+               value="{{ request.form.get('deadline', '') if request.method == 'POST' or not group else group.deadline|datetime_input(group.timezone) }}">
+        <span class="field-help">Employees can edit until this time in the selected time zone. A new future deadline reopens submissions.</span>
+        <label for="max_daily_hours">Maximum hours per employee per day</label>
+        <input id="max_daily_hours"
+               name="max_daily_hours"
+               type="number"
+               min="2"
+               max="10"
+               step="0.5"
+               required
+               value="{{ values.get('max_daily_hours', 8) }}">
+        <span class="field-help">Weekly hours never exceed an employee’s request or 20 hours.</span>
+        {% if group %}
+          <label for="announcement">Message to employees (optional)</label>
+          <textarea id="announcement"
+                    name="announcement"
+                    maxlength="500"
+                    rows="3">{{ values.get('announcement','') }}</textarea>
+        {% endif %}
+        <p class="form-error" data-form-error role="alert"></p>
+        <div class="actions">
+          <button class="button"
+                  type="submit">{{ 'Save settings' if group else 'Create semester & join code' }}</button>
+          <a class="button secondary"
+             href="{{ url_for('group_detail', group_id=group.id) if group else url_for('dashboard') }}">Cancel</a>
+        </div>
+        </fieldset>
+      </form>
+    </section>
+    <aside class="side-stack">
+      <section class="card tint">
+        <p class="eyebrow">GOOD TO KNOW</p>
+        <h2>One repeating week.</h2>
+        <p>The schedule is a Monday–Friday weekly template for the semester dates you enter.</p>
+        <p>Daytime shifts are at least 2 hours, with a 7:30–9 AM opening exception. Evening shifts cover the full 5–10 PM block.</p>
+        <p>Set specific workstation needs in <strong>Coverage settings</strong> after creating your semester.</p>
+      </section>
+      <section class="card">
+        <h3>Keep each semester</h3>
+        <p class="muted">Archive a completed semester to close editing while keeping availability and schedule history accessible.</p>
+      </section>
+    </aside>
+  </div>
+{% endblock %}

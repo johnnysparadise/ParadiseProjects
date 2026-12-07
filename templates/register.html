@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% from '_macros.html' import csrf with context %}
+{% block title %}
+    {{ 'Create supervisor account' if account_role == 'supervisor' else 'Join your team' }}
+{% endblock %}
+{% block content %}
+    <div class="auth-layout">
+        <div class="auth-intro">
+            <p class="eyebrow">{{ 'SUPERVISOR SIGNUP' if account_role == 'supervisor' else 'EMPLOYEE SIGNUP' }}</p>
+            <h1>
+                {{ 'Your team.' if account_role == 'supervisor' else 'Your time.' }}
+                <br>
+                {{ 'Your schedule.' if account_role == 'supervisor' else 'Your availability.' }}
+            </h1>
+            {% if account_role == "supervisor" %}
+                <p>Create your own supervisor account, set up a semester, and invite your employees. No join code is needed.</p>
+            {% else %}
+                <p>Create an account with the join code your supervisor shared. You can revisit your availability until submissions close.</p>
+            {% endif %}
+            <div class="intro-note">
+                <strong>Already have an account?</strong>
+                <p>
+                    <a href="{{ url_for('login') }}">Log in</a> to return to your saved semesters. Manage your name, username, and password from Account settings.
+                </p>
+            </div>
+        </div>
+        <section class="card auth-card">
+            <h2>{{ 'Create supervisor account' if account_role == 'supervisor' else 'Join your team' }}</h2>
+            {% if error %}
+                <div class="notice error" role="alert">{{ error }}</div>
+            {% endif %}
+            <form method="post" data-validate data-password-match>
+                {{ csrf() }}
+                {% if account_role == "employee" %}
+                    <label for="join_code">Semester join code</label>
+                    <input id="join_code"
+                           name="join_code"
+                           required
+                           maxlength="10"
+                           autocomplete="off"
+                           class="code-input"
+                           value="{{ request.form.get('join_code', '') }}">
+                {% endif %}
+                <label for="name">Full name</label>
+                <input id="name"
+                       name="name"
+                       required
+                       maxlength="80"
+                       autocomplete="name"
+                       value="{{ request.form.get('name', '') }}">
+                <label for="username">Username</label>
+                <input id="username"
+                       name="username"
+                       required
+                       minlength="3"
+                       maxlength="40"
+                       pattern="[A-Za-z0-9_.\-]{3,40}"
+                       autocomplete="username"
+                       value="{{ request.form.get('username', '') }}">
+                <span class="field-help">3–40 letters, numbers, dots, dashes, or underscores.</span>
+                <label for="password">Password</label>
+                <input id="password"
+                       name="password"
+                       type="password"
+                       required
+                       minlength="10"
+                       maxlength="128"
+                       autocomplete="new-password">
+                <span class="field-help">At least 10 characters.</span>
+                <label for="confirm_password">Confirm password</label>
+                <input id="confirm_password"
+                       name="confirm_password"
+                       type="password"
+                       required
+                       minlength="10"
+                       maxlength="128"
+                       autocomplete="new-password">
+                <p class="form-error" role="alert" data-form-error></p>
+                <button class="button full" type="submit">
+                    {{ 'Create supervisor account' if account_role == 'supervisor' else 'Create employee account' }} <span aria-hidden="true">→</span>
+                </button>
+            </form>
+            {% if account_role == "supervisor" %}
+                <p class="small">Joining an existing team? <a href="{{ url_for('register') }}">Create an employee account</a>.</p>
+            {% else %}
+                <p class="small">Managing a team? <a href="{{ url_for('supervisor_register') }}">Create a supervisor account</a>.</p>
+            {% endif %}
+        </section>
+    </div>
+{% endblock %}

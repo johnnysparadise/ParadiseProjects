@@ -1,0 +1,27 @@
+# Private configuration: NEVER commit real secrets.
+.env
+.env.*
+!.env.example
+# SQLite and backups contain user records, even when password hashes are used.
+instance/
+backups/
+*.sqlite
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+# Local Python/editor/test artifacts.
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.DS_Store
+.vscode/
+test-results/
+playwright-report/
+node_modules/
+npm-debug.log*
